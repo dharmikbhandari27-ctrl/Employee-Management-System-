@@ -1,0 +1,318 @@
+
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+#include <iomanip>
+#include <limits>
+
+using namespace std;
+
+// CLASS 1: EMPLOYEE
+class Employee {
+public:
+    int employeeID, age;
+    string name, department, designation;
+    double salary;
+
+    void inputDetails() {
+        cout << "Enter Employee ID: ";
+        cin >> employeeID;
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        cout << "Enter Name: ";
+        getline(cin, name);
+
+        cout << "Enter Age: ";
+        cin >> age;
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        cout << "Enter Department: ";
+        getline(cin, department);
+
+        cout << "Enter Designation: ";
+        getline(cin, designation);
+
+        cout << "Enter Salary: ";
+        cin >> salary;
+    }
+
+    void displayDetails() const {
+        cout << "\nEmployee ID : " << employeeID;
+        cout << "\nName        : " << name;
+        cout << "\nAge         : " << age;
+        cout << "\nDepartment  : " << department;
+        cout << "\nDesignation : " << designation;
+        cout << "\nSalary      : " << salary << "\n";
+    }
+
+    bool isValid() const {
+        return employeeID > 0 &&
+               age > 0 && age <= 120 &&
+               salary >= 0 &&
+               !name.empty() &&
+               !department.empty() &&
+               !designation.empty();
+    }
+};
+
+// CLASS 2: EMPLOYEE MANAGEMENT
+class EmployeeManagement {
+private:
+    vector<Employee> employees;
+
+public:
+    EmployeeManagement() {
+        loadFromFile();
+    }
+
+    // SAVE DATA TO FILE
+    void saveToFile() {
+        ofstream file("employees.txt");
+
+        if (!file) {
+            cout << "File opening error!\n";
+            return;
+        }
+
+        for (const auto &e : employees) {
+            file << e.employeeID << '\n'
+                 << e.age << '\n'
+                 << quoted(e.name) << '\n'
+                 << quoted(e.department) << '\n'
+                 << quoted(e.designation) << '\n'
+                 << e.salary << '\n';
+        }
+
+        file.close();
+    }
+
+    // LOAD DATA FROM FILE
+    void loadFromFile() {
+        ifstream file("employees.txt");
+        Employee e;
+
+        while (file >> e.employeeID
+                    >> e.age
+                    >> quoted(e.name)
+                    >> quoted(e.department)
+                    >> quoted(e.designation)
+                    >> e.salary) {
+            if (e.isValid()) {
+                employees.push_back(e);
+            }
+        }
+
+        file.close();
+    }
+
+    // ADD EMPLOYEE
+    void addEmployee() {
+        Employee e;
+
+        cout << "\n--- ADD EMPLOYEE ---\n";
+        e.inputDetails();
+
+        if (!cin) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Invalid input!\n";
+            return;
+        }
+
+        if (!e.isValid()) {
+            cout << "Invalid employee details!\n";
+            return;
+        }
+
+        for (const auto &emp : employees) {
+            if (emp.employeeID == e.employeeID) {
+                cout << "Employee ID already exists!\n";
+                return;
+            }
+        }
+
+        employees.push_back(e);
+        saveToFile();
+
+        cout << "Employee added successfully!\n";
+    }
+
+    // DISPLAY ALL EMPLOYEES
+    void displayEmployees() {
+        if (employees.empty()) {
+            cout << "No employee records found!\n";
+            return;
+        }
+
+        cout << "\n--- EMPLOYEE RECORDS ---\n";
+
+        for (const auto &e : employees) {
+            e.displayDetails();
+            cout << "----------------------\n";
+        }
+    }
+
+    // SEARCH EMPLOYEE
+    void searchEmployee() {
+        int id;
+
+        cout << "Enter Employee ID to search: ";
+        cin >> id;
+
+        for (const auto &e : employees) {
+            if (e.employeeID == id) {
+                cout << "Employee Found!\n";
+                e.displayDetails();
+                return;
+            }
+        }
+
+        cout << "Employee not found!\n";
+    }
+
+    // UPDATE EMPLOYEE
+    void updateEmployee() {
+        int id;
+
+        cout << "Enter Employee ID to update: ";
+        cin >> id;
+
+        for (auto &e : employees) {
+            if (e.employeeID == id) {
+                Employee updated = e;
+
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+                cout << "\nEnter New Details:\n";
+                cout << "Enter Name: ";
+                getline(cin, updated.name);
+
+                cout << "Enter Age: ";
+                cin >> updated.age;
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+                cout << "Enter Department: ";
+                getline(cin, updated.department);
+
+                cout << "Enter Designation: ";
+                getline(cin, updated.designation);
+
+                cout << "Enter Salary: ";
+                cin >> updated.salary;
+
+                if (!cin) {
+                    cin.clear();
+                    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                    cout << "Invalid input!\n";
+                    return;
+                }
+
+                if (!updated.isValid()) {
+                    cout << "Invalid details! Update cancelled.\n";
+                    return;
+                }
+
+                e = updated;
+                saveToFile();
+
+                cout << "Employee updated successfully!\n";
+                return;
+            }
+        }
+
+        cout << "Employee not found!\n";
+    }
+
+    // DELETE EMPLOYEE
+    void deleteEmployee() {
+        int id;
+
+        cout << "Enter Employee ID to delete: ";
+        cin >> id;
+
+        for (auto it = employees.begin();
+             it != employees.end(); ++it) {
+
+            if (it->employeeID == id) {
+                employees.erase(it);
+                saveToFile();
+
+                cout << "Employee deleted successfully!\n";
+                return;
+            }
+        }
+
+        cout << "Employee not found!\n";
+    }
+};
+
+// CLASS 3: MAIN SYSTEM
+class EmployeeManagementSystem {
+private:
+    EmployeeManagement management;
+
+public:
+    void menu() {
+        int choice;
+
+        do {
+            cout << "\n================================\n";
+            cout << "   EMPLOYEE MANAGEMENT SYSTEM\n";
+            cout << "================================\n";
+            cout << "1. Add Employee\n";
+            cout << "2. Display Employees\n";
+            cout << "3. Search Employee\n";
+            cout << "4. Update Employee\n";
+            cout << "5. Delete Employee\n";
+            cout << "6. Exit\n";
+            cout << "================================\n";
+            cout << "Enter your choice: ";
+
+            if (!(cin >> choice)) {
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                cout << "Invalid choice! Enter a number.\n";
+                continue;
+            }
+
+            switch (choice) {
+                case 1:
+                    management.addEmployee();
+                    break;
+
+                case 2:
+                    management.displayEmployees();
+                    break;
+
+                case 3:
+                    management.searchEmployee();
+                    break;
+
+                case 4:
+                    management.updateEmployee();
+                    break;
+
+                case 5:
+                    management.deleteEmployee();
+                    break;
+
+                case 6:
+                    cout << "Thank you for using the system!\n";
+                    break;
+
+                default:
+                    cout << "Invalid choice! Try again.\n";
+            }
+
+        } while (choice != 6);
+    }
+};
+
+// MAIN FUNCTION
+int main() {
+    EmployeeManagementSystem system;
+    system.menu();
+
+    return 0;
+}
